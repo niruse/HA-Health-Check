@@ -35,3 +35,8 @@ env/
 .DS_Store
 Thumbs.db
 *.swp
+
+# --- allow the sanitized example reports (must come last to override the rules above) ---
+!examples/
+!examples/*.example.md
+!examples/*.example.html

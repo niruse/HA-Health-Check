@@ -1,0 +1,192 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>HA Health Check - example report</title><style>
+:root{--bg:#f4f6f9;--card:#ffffff;--fg:#1c2733;--muted:#5b6b7c;--line:#dde4ec;
+--accent:#2563eb;--pre:#f0f3f7;--rowalt:#f7f9fc;--p1:#dc2626;--p2:#d97706;--p3:#64748b;
+--good:#16a34a}
+@media (prefers-color-scheme: dark){
+:root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--muted:#8b98a9;--line:#2b3442;
+--accent:#4d8dff;--pre:#0f141b;--rowalt:#1b2230;--p1:#f87171;--p2:#fbbf24;--p3:#94a3b8;
+--good:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 12px;background:var(--bg);color:var(--fg);
+font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:960px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+padding:20px 26px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+.meta{color:var(--muted);font-size:13px;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th{ text-align:left;padding:7px 10px;border-bottom:2px solid var(--line);color:var(--muted);
+font-weight:600;white-space:nowrap}
+td{padding:6px 10px;border-bottom:1px solid var(--line)}
+tbody tr:nth-child(even){background:var(--rowalt)}
+.tblwrap{overflow-x:auto}
+pre{background:var(--pre);border:1px solid var(--line);border-radius:8px;padding:12px 14px;
+overflow-x:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace}
+code{background:var(--pre);border:1px solid var(--line);border-radius:4px;
+padding:1px 5px;font:12.5px ui-monospace,Consolas,monospace}
+ul,ol{margin:8px 0;padding-left:24px}
+li{margin:4px 0}
+.tiles{list-style:none;display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:12px 0}
+.tiles li{flex:1 1 260px;background:var(--pre);border:1px solid var(--line);
+border-radius:10px;padding:10px 14px;margin:0;font-size:14px}
+.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;
+border-radius:5px;padding:2px 8px;margin-right:6px;color:#fff}
+.badge.p1{background:var(--p1)} .badge.p2{background:var(--p2)} .badge.p3{background:var(--p3)}
+.advice li{background:var(--pre);border:1px solid var(--line);border-radius:10px;
+padding:10px 14px;margin:8px 0;list-style:none}
+.advice{padding-left:0}
+em{color:var(--muted)}
+.skipnote{color:var(--muted);font-style:italic}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+</style></head><body><div class='wrap'><h1>Home Assistant memory audit</h1>
+<div class="meta">Generated: 2026-01-15 21:30:00</div>
+<div class="card">
+<h2>Executive summary</h2>
+<ul class="tiles"><li>Host RAM: <strong>7952 MB</strong>; running containers use <strong>3680 MB</strong></li><li>HA core process RSS: <strong>1.1 GB</strong></li><li>Swap: <strong>1180/2621 MB used</strong></li><li>HA container memory peak (since boot): <strong>3.2 GB</strong></li><li>Restart rate: <strong>8.6/day</strong> (~29 unclean), median uptime <strong>0.2 h</strong></li><li>Recorder DB: <strong>2610 MB</strong>, 10,850,000 state rows</li><li>Heaviest integrations (state footprint): <strong>mobile_app</strong> (340 ent), <strong>unifi</strong> (300 ent), <strong>zha</strong> (180 ent)</li><li>Entities: <strong>3120 live</strong>, 3240 registered | custom components: <strong>12</strong></li><li>Live growth rate: <strong>+28.5 MB/min</strong></li></ul>
+<p class="skipnote">This is a fictional example report with synthetic data, included to show the output format. Run the tool against your own instance for real numbers.</p>
+</div>
+<div class="card">
+<h2>T1. Apps / add-ons (per-container memory)</h2>
+<p>Host: <strong>7952 MB RAM</strong>, <strong>4 CPU cores</strong>, Docker 29.5.3, kernel 6.18.34-haos-raspi</p>
+<p>Containers: <strong>18 running</strong>, 4 stopped</p>
+<div class="tblwrap"><table><thead><tr><th>app / add-on</th><th>mem (real)</th><th>mem (cache incl.)</th><th>mem limit</th><th>cpu %</th><th>restarts</th><th>uptime</th></tr></thead><tbody><tr><td>homeassistant</td><td>1126 MB</td><td>2210 MB</td><td>none</td><td>24.0</td><td>0</td><td>12h 04m</td></tr><tr><td>Frigate NVR &lt;br&gt;&lt;small&gt;addon_xxxxxxxx_frigate&lt;/small&gt;</td><td>512 MB</td><td>690 MB</td><td>none</td><td>18.5</td><td>0</td><td>20h 41m</td></tr><tr><td>Whisper</td><td>288 MB</td><td>291 MB</td><td>none</td><td>0.2</td><td>0</td><td>20h 40m</td></tr><tr><td>Node-RED &lt;br&gt;&lt;small&gt;addon_a0d7b954_nodered&lt;/small&gt;</td><td>190 MB</td><td>220 MB</td><td>none</td><td>1.1</td><td>0</td><td>20h 40m</td></tr><tr><td>Plex Media Server &lt;br&gt;&lt;small&gt;addon_a0d7b954_plex&lt;/small&gt;</td><td>175 MB</td><td>810 MB</td><td>none</td><td>0.3</td><td>0</td><td>20h 41m</td></tr><tr><td>hassio_supervisor</td><td>165 MB</td><td>220 MB</td><td>none</td><td>0.2</td><td>0</td><td>20h 42m</td></tr><tr><td>Mosquitto broker &lt;br&gt;&lt;small&gt;addon_core_mosquitto&lt;/small&gt;</td><td>96 MB</td><td>110 MB</td><td>none</td><td>0.3</td><td>0</td><td>20h 41m</td></tr><tr><td>Piper</td><td>44 MB</td><td>46 MB</td><td>none</td><td>2.6</td><td>0</td><td>20h 40m</td></tr><tr><td>ESPHome</td><td>42 MB</td><td>58 MB</td><td>none</td><td>0.0</td><td>4</td><td>4h 33m</td></tr><tr><td>Zigbee2MQTT &lt;br&gt;&lt;small&gt;addon_xxxxxxxx_zigbee2mqtt&lt;/small&gt;</td><td>38 MB</td><td>52 MB</td><td>none</td><td>0.4</td><td>0</td><td>20h 40m</td></tr><tr><td>Portainer</td><td>53 MB</td><td>108 MB</td><td>none</td><td>0.0</td><td>0</td><td>20h 41m</td></tr><tr><td>File editor</td><td>12 MB</td><td>18 MB</td><td>none</td><td>0.0</td><td>0</td><td>20h 41m</td></tr><tr><td>Terminal &amp; SSH &lt;br&gt;&lt;small&gt;addon_core_ssh&lt;/small&gt;</td><td>6 MB</td><td>7 MB</td><td>none</td><td>0.0</td><td>0</td><td>19h 24m</td></tr><tr><td>hassio_dns</td><td>19 MB</td><td>35 MB</td><td>none</td><td>0.2</td><td>0</td><td>20h 42m</td></tr><tr><td>hassio_audio</td><td>6 MB</td><td>7 MB</td><td>none</td><td>0.1</td><td>0</td><td>20h 42m</td></tr><tr><td>hassio_observer</td><td>7 MB</td><td>11 MB</td><td>none</td><td>0.0</td><td>0</td><td>20h 42m</td></tr><tr><td>hassio_cli</td><td>2 MB</td><td>3 MB</td><td>none</td><td>0.0</td><td>0</td><td>20h 42m</td></tr><tr><td>hassio_multicast</td><td>1 MB</td><td>2 MB</td><td>none</td><td>0.1</td><td>0</td><td>20h 42m</td></tr><tr><td><strong>TOTAL (running)</strong></td><td><strong>3680 MB</strong></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
+<p class="skipnote">"none" = no memory limit set on the add-on (it can grow until it eats the host). Set limits on the heaviest ones in the add-on config.</p>
+<p>Containers with high restart counts:</p>
+<ul><li><strong>ESPHome</strong>: 4 restarts</li></ul>
+<p>Stopped containers (0 RAM, consider pruning): addon_xxxxxxxx_vscode, sample_container_1, sample_container_2, old_test_addon</p>
+</div>
+<div class="card">
+<h2>T2. Host + HA process view</h2>
+<p>Memory + swap:</p>
+<pre>              total        used        free      shared  buff/cache   available
+Mem:           7952        3319         447           9        4185        4610
+Swap:          2621        1180        1441</pre>
+<p>Load average: <strong>1.42 1.38 1.20</strong> (over 4 CPUs =&gt; OK)</p>
+<p>Disk usage:</p>
+<pre>Filesystem                Size      Used Available Use% Mounted on
+/dev/sda8                31.0G     18.4G     11.1G  62% /config
+overlay                  31.0G     18.4G     11.1G  62% /</pre>
+<p>Container memory <strong>peak since boot</strong>: <strong>3.2 GB</strong> (highwater mark - how close it got to the limit)</p>
+<p>Top processes inside HA container (RSS):</p>
+<div class="tblwrap"><table><thead><tr><th>pid</th><th>rss</th><th>cmd</th></tr></thead><tbody><tr><td>71</td><td>1.1g</td><td>python3 -m homeassistant --config /config</td></tr><tr><td>139</td><td>42m</td><td>/usr/local/bin/python3 (stream helper spawned by a custom component)</td></tr><tr><td>210</td><td>12m</td><td>/bin/go2rtc -c /tmp/go2rtc/go2rtc.yaml</td></tr></tbody></table></div>
+<p>Non-core helper processes over 50 MB (spawned by add-ons/custom components):</p>
+<ul><li>0 MB (none this sample)</li></ul>
+</div>
+<div class="card">
+<h2>T3. HA Core: components, entities, per-integration footprint</h2>
+<p>HA <strong>2026.1.2</strong> | loaded components: <strong>210</strong> | live entities: <strong>3120</strong> | unavailable/unknown: <strong>86</strong></p>
+<p>Registered entities: <strong>3240</strong> (of which <strong>42 disabled</strong>) | devices: <strong>412</strong> | config entries: <strong>68</strong></p>
+<p><strong>Per-integration footprint</strong> (state memory + entity/device counts - the closest</p>
+<p>proxy to "RAM per integration"; integrations share one process so this is relative, not exact):</p>
+<div class="tblwrap"><table><thead><tr><th>integration</th><th>live entities</th><th>state footprint</th><th>disabled</th></tr></thead><tbody><tr><td>mobile_app</td><td>340</td><td>150 KB</td><td>12</td></tr><tr><td>unifi</td><td>300</td><td>152 KB</td><td>30</td></tr><tr><td>zha</td><td>180</td><td>84 KB</td><td>1</td></tr><tr><td>esphome</td><td>165</td><td>70 KB</td><td></td></tr><tr><td>hue</td><td>120</td><td>55 KB</td><td></td></tr><tr><td>systemmonitor</td><td>112</td><td>50 KB</td><td></td></tr><tr><td>template</td><td>98</td><td>44 KB</td><td></td></tr><tr><td>sonos</td><td>60</td><td>30 KB</td><td></td></tr><tr><td>cast</td><td>42</td><td>20 KB</td><td></td></tr><tr><td>mqtt</td><td>40</td><td>18 KB</td><td></td></tr></tbody></table></div>
+<p>Config-entry runtime states: loaded=64, not_loaded=3, setup_retry=1</p>
+<p>Integrations NOT fully loaded (retrying/error - waste RAM + CPU looping):</p>
+<ul><li><code>example_cloud</code> (Example Cloud) - <strong>setup_retry</strong> - Unable to connect</li></ul>
+<p>By entity domain (state size in live API):</p>
+<div class="tblwrap"><table><thead><tr><th>domain</th><th>entities</th><th>state size</th></tr></thead><tbody><tr><td>sensor</td><td>1680</td><td>780 KB</td></tr><tr><td>binary_sensor</td><td>360</td><td>160 KB</td></tr><tr><td>switch</td><td>310</td><td>120 KB</td></tr><tr><td>light</td><td>140</td><td>62 KB</td></tr><tr><td>device_tracker</td><td>100</td><td>60 KB</td></tr></tbody></table></div>
+<p>Biggest single entities (large attributes bloat every state write + recorder row):</p>
+<ul><li>7.8 KB <code>sensor.network_client_map</code></li><li>6.4 KB <code>sensor.solar_forecast_detail</code></li><li>3.0 KB <code>sensor.backup_state</code></li></ul>
+</div>
+<div class="card">
+<h2>T4. Custom components, logs, config red flags</h2>
+<p>.storage (registries + restore_state, all kept in RAM): <strong>9.4 MB</strong></p>
+<p>Custom components (12) - #1 leak suspects, they skip HA quality review:</p>
+<div class="tblwrap"><table><thead><tr><th>component</th><th>version</th><th>disk size</th><th>pip reqs</th></tr></thead><tbody><tr><td><code>hacs</code></td><td>2.0.5</td><td>46.6 MB</td><td>1</td></tr><tr><td><code>frigate</code></td><td>5.0.1</td><td>3.1 MB</td><td>1</td></tr><tr><td><code>alarmo</code></td><td>1.10.4</td><td>2.6 MB</td><td></td></tr><tr><td><code>spook</code></td><td>5.0.0</td><td>2.5 MB</td><td></td></tr><tr><td><code>sample_integration</code></td><td>0.0.1</td><td>120 KB</td><td></td></tr><tr><td><code>powercalc</code></td><td>1.13.0</td><td>900 KB</td><td>2</td></tr><tr><td><code>localtuya</code></td><td>5.2.3</td><td>775 KB</td><td></td></tr><tr><td><code>browser_mod</code></td><td>2.3.2</td><td>640 KB</td><td></td></tr><tr><td><code>scheduler</code></td><td>3.3.1</td><td>520 KB</td><td></td></tr><tr><td><code>waste_collection_schedule</code></td><td>2.x</td><td>480 KB</td><td>1</td></tr><tr><td><code>average</code></td><td>2.4.0</td><td>90 KB</td><td></td></tr><tr><td><code>proof</code></td><td>0.0.1</td><td>40 KB</td><td></td></tr></tbody></table></div>
+<p>Slowest integrations to set up at boot (heavy load often = heavy RAM):</p>
+<div class="tblwrap"><table><thead><tr><th>integration</th><th>setup time</th></tr></thead><tbody><tr><td><code>frigate</code></td><td>12.4 s</td></tr><tr><td><code>zha</code></td><td>8.1 s</td></tr><tr><td><code>recorder</code></td><td>6.5 s</td></tr><tr><td><code>unifi</code></td><td>3.2 s</td></tr></tbody></table></div>
+</div>
+<div class="card">
+<h2>T5. Recorder database: churn analysis</h2>
+<p>DB size: <strong>2610 MB</strong> (+ 28 MB WAL) | state rows: <strong>10,850,000</strong></p>
+<p>Row counts: states: 10,850,000 | state_attributes: 210,000 | statistics_short_term: 640,000 | events: 260,000 | statistics: 150,000 | states_meta: 3,240 | statistics_meta: 520</p>
+<p>Distinct entities ever recorded: <strong>3,240</strong> (states_meta)</p>
+<p>Disk space by table (largest):</p>
+<div class="tblwrap"><table><thead><tr><th>table</th><th>size</th><th>share</th></tr></thead><tbody><tr><td>states</td><td>870.0 MB</td><td>35%</td></tr><tr><td>ix_states_context_id_bin</td><td>310.0 MB</td><td>12%</td></tr><tr><td>ix_states_metadata_id_last_updated_ts</td><td>245.0 MB</td><td>10%</td></tr><tr><td>ix_states_last_updated_ts</td><td>215.0 MB</td><td>9%</td></tr><tr><td>statistics_short_term</td><td>158.0 MB</td><td>6%</td></tr><tr><td>statistics</td><td>156.0 MB</td><td>6%</td></tr></tbody></table></div>
+<p>Top churn entities (rows in retention window):</p>
+<div class="tblwrap"><table><thead><tr><th>rows</th><th>entity</th></tr></thead><tbody><tr><td>620,000</td><td><code>sensor.router_cpu_utilization</code></td></tr><tr><td>410,000</td><td><code>sensor.router_memory_utilization</code></td></tr><tr><td>173,000</td><td><code>sensor.system_monitor_packets_out_eth0</code></td></tr><tr><td>173,000</td><td><code>sensor.system_monitor_packets_in_eth0</code></td></tr><tr><td>172,000</td><td><code>sensor.system_monitor_memory_use</code></td></tr><tr><td>160,000</td><td><code>sensor.system_monitor_processor_use</code></td></tr></tbody></table></div>
+<p>Churn by group:</p>
+<ul><li>system_monitor: 5,400,000 rows</li><li>sensor: 3,300,000 rows</li><li>unifi: 1,350,000 rows</li><li>media_player: 150,000 rows</li><li>switch: 140,000 rows</li></ul>
+</div>
+<div class="card">
+<h2>T6. History: restarts, crashes, memory trend</h2>
+<p>Restarts recorded: <strong>258</strong> over 30 days =&gt; <strong>8.6/day</strong> | unclean (crash) starts: <strong>~29</strong></p>
+<p>Restarts per day (last 14):</p>
+<pre>2026-01-02  ## (2)
+2026-01-03  # (1)
+2026-01-04  ############################ (28)
+2026-01-05  ################################### (35)
+2026-01-06  #### (4)
+2026-01-07  ##### (5)
+2026-01-08  ## (2)
+2026-01-09  ######################## (24)
+2026-01-10  ## (2)
+2026-01-11  ############################## (30)
+2026-01-12  ## (2)
+2026-01-13  ############ (12)
+2026-01-14  ######### (9)
+2026-01-15  ##### (5)</pre>
+<p>Uptime between restarts: shortest <strong>1m</strong>, median <strong>9m</strong>, longest <strong>11d 13h</strong></p>
+<p>Restarts that happened within 1h of the previous one: <strong>190</strong> (these are almost certainly crashes, not manual).</p>
+<p>Restarts by hour of day (spot recurring triggers - backups, camera activity, cron):</p>
+<pre>00:00  ####                           4
+01:00  #                              1
+02:00  ##                             2
+03:00  ##############################  30
+04:00  ######                         6
+05:00  ###                            3
+06:00  ####                           4
+07:00  #####                          5
+08:00  ########                       8
+09:00  ##########                     10
+10:00  #########                      9
+11:00  ########                       8
+12:00  ##########                     10
+13:00  ###########                    11
+14:00  ##########                     10
+15:00  ##########                     10
+16:00  #########                      9
+17:00  ############                   12
+18:00  ###########                    11
+19:00  #############                  13
+20:00  ############                   12
+21:00  ###########                    11
+22:00  ########                       8
+23:00  #####                          5</pre>
+<p>Last 10 restarts:</p>
+<ul><li>2026-01-15 03:04:12</li><li>2026-01-15 03:16:40</li><li>2026-01-15 09:38:38</li><li>2026-01-15 12:31:28</li><li>2026-01-15 14:24:04</li><li>2026-01-15 16:16:36</li><li>2026-01-15 18:31:28</li><li>2026-01-15 19:38:38</li><li>2026-01-15 20:54:46</li><li>2026-01-15 21:12:03</li></ul>
+<p>Memory history from <code>sensor.system_monitor_memory_usage</code> (hourly means, last 14 days):</p>
+<pre>::::::::::::----+++------::----==-=-..::..::...:..::::.*%::::----+++--
+min 34  avg 55  max 92</pre>
+<p>A sawtooth pattern here (climb -&gt; drop at each restart time) confirms the leak cycle.</p>
+</div>
+<div class="card">
+<h2>T7. Live object growth (profiler)</h2>
+<p>Object types still growing after startup (sum of deltas over window):</p>
+<div class="tblwrap"><table><thead><tr><th>type</th><th>total objects</th><th>grew by</th></tr></thead><tbody><tr><td><code>dict</code></td><td>430,000</td><td>+6,900</td></tr><tr><td><code>tuple</code></td><td>214,000</td><td>+1,850</td></tr><tr><td><code>list</code></td><td>142,000</td><td>+1,020</td></tr><tr><td><code>State</code></td><td>5,400</td><td>+190</td></tr><tr><td><code>Context</code></td><td>6,100</td><td>+160</td></tr><tr><td><code>HassJob</code></td><td>6,500</td><td>+150</td></tr><tr><td><code>Event</code></td><td>3,800</td><td>+120</td></tr></tbody></table></div>
+<p>NOTE: <code>profiler.memory</code> (guppy heap dump) is deliberately NOT used - on a swap-starved instance it can segfault HA (verified in the field).</p>
+</div>
+<div class="card">
+<h2>T8. Live memory monitor</h2>
+<p>Window: 30 min | start 1126 MB | end 1980 MB | growth <strong>+28.5 MB/min</strong> | restarts during window: 0</p>
+<pre>.:--==++**##%%@@
+min 1126 MB   max 1980 MB</pre>
+<p>Samples (1 per ~2.5 min):</p>
+<pre>21:00:00  1126 MB
+21:02:30  1198 MB
+21:05:00  1274 MB
+21:07:30  1355 MB
+21:10:00  1440 MB
+21:12:30  1521 MB
+21:15:00  1602 MB
+21:17:30  1690 MB
+21:20:00  1775 MB
+21:22:30  1858 MB
+21:25:00  1920 MB
+21:27:30  1980 MB</pre>
+</div>
+<div class="card">
+<h2>Advice (prioritized)</h2>
+<ol class="advice"><li><strong><span class="badge p1">P1</span> 3 automation(s) fire every second</strong>  <br>time_pattern /1 creates ~86,400 trigger evaluations/day each, plus event and recorder churn. Rework: trigger on the input_boolean turning on, then loop with a <code>repeat</code> + <code>delay</code> while it is on.</li><li><strong><span class="badge p1">P1</span> Extremely noisy sensors flooding the recorder</strong>  <br>Entities with &gt;100k rows: <code>sensor.router_cpu_utilization</code>, <code>sensor.router_memory_utilization</code>, <code>sensor.system_monitor_packets_out_eth0</code>. Either raise their scan interval or exclude them in recorder.yaml (recorder: exclude: entity_globs:). system_monitor and router counters rarely need history.</li><li><strong><span class="badge p1">P1</span> HA restarts 8.6 times/day - this is a leak/crash cycle</strong>  <br>Memory grows until swap is exhausted, then HA dies and the watchdog restarts it. Fix churn + custom components first; use --live/--wait-restart to measure the growth curve, then binary-search the leaking integration by disabling config entries in halves.</li><li><strong><span class="badge p1">P1</span> Active leak: +28 MB/min sustained</strong>  <br>At this rate HA gains ~1.7 GB/hour. Run the profiler test (--profiler 5) during this growth, and binary-search integrations: disable half the config entries, restart, re-measure, repeat.</li><li><strong><span class="badge p2">P2</span> 1 integration(s) stuck in error/retry state</strong>  <br>Failed setups retry forever and hold memory: <code>example_cloud</code>. Fix or remove them in Settings &gt; Devices &amp; Services.</li><li><strong><span class="badge p2">P2</span> Dev/leftover custom components detected</strong>  <br>These look like experiments: sample_integration, proof. Custom components are the #1 leak suspects - delete unused ones from /config/custom_components and restart.</li><li><strong><span class="badge p2">P2</span> Recorder DB is 2.5 GB</strong>  <br>After adding excludes, run service recorder.purge with repack: true to reclaim space.</li><li><strong><span class="badge p2">P2</span> recorder purge_keep_days = 30</strong>  <br>Long retention multiplies DB size and recorder RAM/IO. Set 7-10 days and add excludes for noisy sensors; then call service recorder.purge with repack: true.</li><li><strong><span class="badge p2">P2</span> <code>frigate</code> takes 12s to start</strong>  <br>Very slow startup delays recovery after each crash and usually means a heavy integration. Combined with 8 restarts/day this compounds downtime.</li><li><strong><span class="badge p3">P3</span> 4 stopped containers left behind</strong>  <br>Prune leftover/one-off containers to reclaim disk and reduce clutter: docker container prune (or remove them in Portainer).</li></ol>
+<p>General playbook: 1) kill churn (noisy sensors, per-second automations), 2) shrink recorder (excludes, purge_keep_days 7-10, purge+repack), 3) remove unused custom components/integrations, 4) re-measure with --live, 5) if still leaking, binary-search integrations by disabling halves.</p>
+</div><footer>generated by ha_memory_audit.py</footer></div></body></html>

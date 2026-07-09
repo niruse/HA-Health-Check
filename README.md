@@ -29,6 +29,15 @@ Every test is **capability-checked**: if you don't provide the access it needs, 
 
 Every finding feeds an **advice engine** that emits prioritized (P1/P2/P3) recommendations.
 
+### See a sample report
+
+A fictional, PII-free example of the output is in [`examples/`](examples/):
+
+- [`ha_memory_report.example.md`](examples/ha_memory_report.example.md) — view it right here on GitHub
+- `ha_memory_report.example.html` — download and open in a browser for the full styled version
+
+(Synthetic data — it shows the format and the advice engine, not a real home.)
+
 ---
 
 ## Requirements
