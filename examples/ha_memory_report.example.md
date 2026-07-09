@@ -303,25 +303,89 @@ Samples (1 per ~2.5 min):
 
 ## Advice (prioritized)
 
-1. **[P1] 3 automation(s) fire every second**  
-   time_pattern /1 creates ~86,400 trigger evaluations/day each, plus event and recorder churn. Rework: trigger on the input_boolean turning on, then loop with a `repeat` + `delay` while it is on.
-2. **[P1] Extremely noisy sensors flooding the recorder**  
-   Entities with >100k rows: `sensor.router_cpu_utilization`, `sensor.router_memory_utilization`, `sensor.system_monitor_packets_out_eth0`. Either raise their scan interval or exclude them in recorder.yaml (recorder: exclude: entity_globs:). system_monitor and router counters rarely need history.
-3. **[P1] HA restarts 8.6 times/day - this is a leak/crash cycle**  
-   Memory grows until swap is exhausted, then HA dies and the watchdog restarts it. Fix churn + custom components first; use --live/--wait-restart to measure the growth curve, then binary-search the leaking integration by disabling config entries in halves.
-4. **[P1] Active leak: +28 MB/min sustained**  
-   At this rate HA gains ~1.7 GB/hour. Run the profiler test (--profiler 5) during this growth, and binary-search integrations: disable half the config entries, restart, re-measure, repeat.
-5. **[P2] 1 integration(s) stuck in error/retry state**  
-   Failed setups retry forever and hold memory: `example_cloud`. Fix or remove them in Settings > Devices & Services.
-6. **[P2] Dev/leftover custom components detected**  
-   These look like experiments: sample_integration, proof. Custom components are the #1 leak suspects - delete unused ones from /config/custom_components and restart.
-7. **[P2] Recorder DB is 2.5 GB**  
-   After adding excludes, run service recorder.purge with repack: true to reclaim space.
-8. **[P2] recorder purge_keep_days = 30**  
-   Long retention multiplies DB size and recorder RAM/IO. Set 7-10 days and add excludes for noisy sensors; then call service recorder.purge with repack: true.
-9. **[P2] `frigate` takes 12s to start**  
-   Very slow startup delays recovery after each crash and usually means a heavy integration. Combined with 8 restarts/day this compounds downtime.
-10. **[P3] 4 stopped containers left behind**  
-    Prune leftover/one-off containers to reclaim disk and reduce clutter: docker container prune (or remove them in Portainer).
+### 1. [P1] 3 automation(s) fire every second
+
+time_pattern /1 creates ~86,400 trigger evaluations/day each, plus event and recorder churn. Rework: trigger on the input_boolean turning on, then loop with a `repeat` + `delay` while it is on.
+
+**Affected:**
+- `Refresh Front Door QR (every 1 s)`
+- `Refresh Garage QR (every 1 s)`
+- `Refresh Gate QR (every 1 s)`
+
+**Where to find it in Home Assistant:** **Settings -> Automations & Scenes -> Automations** - search each name below, open it, and switch the trigger from a time pattern to a state trigger. You can also edit them directly in `/config/automations.yaml` (File editor / Studio Code Server add-on). To confirm how often one runs, open the automation -> the 3-dot menu -> **Traces**.
+
+### 2. [P1] Extremely noisy sensors flooding the recorder
+
+These entities each wrote >100k rows in the retention window. Raise their scan interval or exclude them in recorder.yaml.
+
+**Affected:**
+- `sensor.router_cpu_utilization  (620,000 rows)`
+- `sensor.router_memory_utilization  (410,000 rows)`
+- `sensor.system_monitor_packets_out_eth0  (173,000 rows)`
+- `sensor.system_monitor_memory_use  (172,000 rows)`
+
+**Where to find it in Home Assistant:** **Settings -> Devices & Services -> Entities** tab - paste the entity ID in the search box; the row shows which integration owns it. To stop recording it, edit `/config/recorder.yaml` and add it under `recorder:` -> `exclude:` -> `entity_globs:`. See live write volume in **Developer Tools -> Statistics**.
+
+### 3. [P1] HA restarts 8.6 times/day - this is a leak/crash cycle
+
+Memory grows until swap is exhausted, then HA dies and the watchdog restarts it. Fix churn + custom components first; use --live/--wait-restart to measure the growth curve, then binary-search the leaking integration by disabling config entries in halves.
+
+**Where to find it in Home Assistant:** **Settings -> Devices & Services -> Entities** tab - paste the entity ID in the search box; the row shows which integration owns it. To stop recording it, edit `/config/recorder.yaml` and add it under `recorder:` -> `exclude:` -> `entity_globs:`. See live write volume in **Developer Tools -> Statistics**.
+
+### 4. [P1] Active leak: +28 MB/min sustained
+
+At this rate HA gains ~1.7 GB/hour. Run the profiler test (--profiler 5) during this growth, and binary-search integrations.
+
+**Where to find it in Home Assistant:** **Settings -> System** and **Settings -> Devices & Services**.
+
+### 5. [P2] 1 integration(s) stuck in error/retry state
+
+Failed setups retry forever and hold memory. Reload or remove each one.
+
+**Affected:**
+- `example_cloud (Example Cloud) - setup_retry: Unable to connect`
+
+**Where to find it in Home Assistant:** **Settings -> Devices & Services** - the integration card shows a red 'Retrying setup' or 'Failed to set up'. Click it -> the 3-dot menu -> **Reload**, or **Delete** if you no longer use it.
+
+### 6. [P2] Dev/leftover custom components detected
+
+These folder names look like experiments left behind. Custom components are the #1 leak suspects - delete unused ones and restart.
+
+**Affected:**
+- `/config/custom_components/sample_integration`
+- `/config/custom_components/proof`
+
+**Where to find it in Home Assistant:** **Settings -> Devices & Services** - every card is one integration. Remove unused ones via the card's 3-dot menu -> **Delete**.
+
+### 7. [P2] Recorder DB is 2.5 GB
+
+After adding excludes, run service recorder.purge with repack: true to reclaim space.
+
+**Where to find it in Home Assistant:** **Settings -> Devices & Services -> Entities** tab - paste the entity ID in the search box; the row shows which integration owns it. To stop recording it, edit `/config/recorder.yaml` and add it under `recorder:` -> `exclude:` -> `entity_globs:`. See live write volume in **Developer Tools -> Statistics**.
+
+### 8. [P2] recorder purge_keep_days = 30
+
+Long retention multiplies DB size and recorder RAM/IO. Set 7-10 days and add excludes for noisy sensors.
+
+**Where to find it in Home Assistant:** **Settings -> Devices & Services -> Entities** tab - paste the entity ID in the search box; the row shows which integration owns it. To stop recording it, edit `/config/recorder.yaml` and add it under `recorder:` -> `exclude:` -> `entity_globs:`. See live write volume in **Developer Tools -> Statistics**.
+
+### 9. [P2] `frigate` takes 12s to start
+
+Very slow startup delays recovery after each crash and usually means a heavy integration.
+
+**Where to find it in Home Assistant:** **Settings -> System -> Logs** - search 'Setup of domain'. The integration itself is under **Settings -> Devices & Services**.
+
+### 10. [P3] 4 stopped containers left behind
+
+Prune leftover/one-off containers to reclaim disk and reduce clutter.
+
+**Affected:**
+- `addon_xxxxxxxx_vscode`
+- `sample_container_1`
+- `sample_container_2`
+- `old_test_addon`
+
+**Where to find it in Home Assistant:** Edit `/config/recorder.yaml` (or `configuration.yaml`). Purge immediately from **Developer Tools -> Actions (Services)** -> run `recorder.purge` with the `repack` option enabled.
+
 
 General playbook: 1) kill churn (noisy sensors, per-second automations), 2) shrink recorder (excludes, purge_keep_days 7-10, purge+repack), 3) remove unused custom components/integrations, 4) re-measure with --live, 5) if still leaking, binary-search integrations by disabling halves.

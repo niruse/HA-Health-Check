@@ -113,6 +113,66 @@ def parse_iso(ts):
             continue
     return None
 
+# keyword -> "where to find & fix it in Home Assistant". First match wins.
+HA_LOCATIONS = [
+    (r"fire every second|time_pattern|automation",
+     "**Settings -> Automations & Scenes -> Automations** - search each name below, open it, and switch "
+     "the trigger from a time pattern to a state trigger. You can also edit them directly in "
+     "`/config/automations.yaml` (File editor / Studio Code Server add-on). To confirm how often one "
+     "runs, open the automation -> the 3-dot menu -> **Traces**."),
+    (r"noisy sensor|flooding|recorder db|>100k|churn",
+     "**Settings -> Devices & Services -> Entities** tab - paste the entity ID in the search box; the row "
+     "shows which integration owns it. To stop recording it, edit `/config/recorder.yaml` and add it under "
+     "`recorder:` -> `exclude:` -> `entity_globs:`. See live write volume in **Developer Tools -> Statistics**."),
+    (r"purge_keep_days|WAL file|reclaim",
+     "Edit `/config/recorder.yaml` (or `configuration.yaml`). Purge immediately from **Developer Tools -> "
+     "Actions (Services)** -> run `recorder.purge` with the `repack` option enabled."),
+    (r"restarts? .*day|crash cycle|restarted .*time",
+     "**Settings -> System -> Logs** (top-right 3-dot menu -> 'Show raw logs' for the full file). Watchdog "
+     "restarts show in the **Supervisor / add-on logs**. RAM & CPU history: **Settings -> System -> Hardware**."),
+    (r"error/retry|stuck|not fully loaded|not loaded|setup_retry|setup_error",
+     "**Settings -> Devices & Services** - the integration card shows a red 'Retrying setup' or 'Failed to set "
+     "up'. Click it -> the 3-dot menu -> **Reload**, or **Delete** if you no longer use it."),
+    (r"large attributes|attribute",
+     "**Developer Tools -> States** - search the entity to see its attributes. Shrink them in the template/"
+     "integration that creates it, or exclude its history in `/config/recorder.yaml`."),
+    (r"large install|components|integration.*ram",
+     "**Settings -> Devices & Services** - every card is one integration. Remove unused ones via the card's "
+     "3-dot menu -> **Delete**."),
+    (r"custom component|leftover|experiment",
+     "Open `/config/custom_components/` with the **File editor** or **Studio Code Server** add-on (or the Samba "
+     "share). Delete the unused folder AND remove its lines from your YAML, then **Settings -> System -> Restart**. "
+     "If installed via **HACS**, remove it there instead."),
+    (r"stopped containers|prune",
+     "**Portainer -> Containers** - filter to 'Stopped/Exited', tick them and **Remove**. Or from the SSH "
+     "add-on: `docker container prune`."),
+    (r"disabled entities",
+     "**Settings -> Devices & Services -> Entities** tab -> filter icon -> **Status: Disabled**. These usually "
+     "come from removed devices - delete the stale device to clear them."),
+    (r"unavailable|unknown",
+     "**Settings -> Devices & Services -> Entities** tab -> filter -> **Status: Unavailable**. Also visible in "
+     "**Developer Tools -> States**. Remove the dead device under its integration to stop it loading."),
+    (r"swap|overcommit|memory peak|cpu is saturated|host",
+     "**Settings -> System -> Hardware** (RAM/CPU) and **Settings -> System -> Storage** (disk). Set per-add-on "
+     "memory limits under each add-on -> **Configuration**."),
+    (r"disk .* full",
+     "**Settings -> System -> Storage**. Clear old backups (**Settings -> System -> Backups**), purge the "
+     "recorder, and move large media off the system disk."),
+    (r"restart frequently|high restart",
+     "**Portainer -> Containers** -> click the container -> **Logs** to see why it keeps dying. Add-on version: "
+     "the add-on's page -> **Configuration**."),
+    (r"slow|takes \d+s|start",
+     "**Settings -> System -> Logs** - search 'Setup of domain'. The integration itself is under **Settings -> "
+     "Devices & Services**."),
+]
+
+def ha_location(text):
+    t = (text or "").lower()
+    for pat, loc in HA_LOCATIONS:
+        if re.search(pat, t):
+            return loc
+    return "**Settings -> System** and **Settings -> Devices & Services**."
+
 def docker_cpu_pct(st):
     """Compute CPU% from a Docker stats snapshot (stream=false gives 2 reads)."""
     try:
@@ -148,22 +208,36 @@ def ascii_spark(values, width=60):
 HTML_CSS = """
 :root{--bg:#f4f6f9;--card:#ffffff;--fg:#1c2733;--muted:#5b6b7c;--line:#dde4ec;
 --accent:#2563eb;--pre:#f0f3f7;--rowalt:#f7f9fc;--p1:#dc2626;--p2:#d97706;--p3:#64748b;
---good:#16a34a}
+--good:#16a34a;--wherebg:#eef4ff;--whereln:#bcd4ff}
 @media (prefers-color-scheme: dark){
 :root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--muted:#8b98a9;--line:#2b3442;
 --accent:#4d8dff;--pre:#0f141b;--rowalt:#1b2230;--p1:#f87171;--p2:#fbbf24;--p3:#94a3b8;
---good:#4ade80}}
+--good:#4ade80;--wherebg:#132033;--whereln:#26405f}}
 *{box-sizing:border-box}
-body{margin:0;padding:24px 12px;background:var(--bg);color:var(--fg);
+body{margin:0;padding:20px 12px;background:var(--bg);color:var(--fg);
 font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:960px;margin:0 auto}
+.rhead{max-width:1180px;margin:0 auto 14px}
+h1{font-size:24px;margin:0 0 3px}
+.meta{color:var(--muted);font-size:13px}
+.layout{display:flex;gap:22px;max-width:1180px;margin:0 auto;align-items:flex-start}
+.sidebar{position:sticky;top:14px;flex:0 0 252px;max-height:calc(100vh - 28px);overflow:auto;
+background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.navgroup{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);
+margin:12px 10px 4px;font-weight:700}
+.navlink{display:block;padding:7px 10px;border-radius:8px;color:var(--fg);text-decoration:none;
+font-size:13px;cursor:pointer;border:none;background:none;width:100%;text-align:left}
+.navlink:hover{background:var(--pre)}
+.navlink.active{background:var(--accent);color:#fff}
+.navlink .badge{float:right;margin:0}
+main{flex:1 1 auto;min-width:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
-padding:20px 26px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-h1{font-size:26px;margin:0 0 4px}
+padding:18px 24px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.page{display:block;margin-bottom:16px}
+body.js .page{display:none}
+body.js .page.active{display:block}
 h2{font-size:19px;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid var(--line)}
-.meta{color:var(--muted);font-size:13px;margin-bottom:2px}
 table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
-th{ text-align:left;padding:7px 10px;border-bottom:2px solid var(--line);color:var(--muted);
+th{text-align:left;padding:7px 10px;border-bottom:2px solid var(--line);color:var(--muted);
 font-weight:600;white-space:nowrap}
 td{padding:6px 10px;border-bottom:1px solid var(--line)}
 tbody tr:nth-child(even){background:var(--rowalt)}
@@ -175,17 +249,32 @@ padding:1px 5px;font:12.5px ui-monospace,Consolas,monospace}
 ul,ol{margin:8px 0;padding-left:24px}
 li{margin:4px 0}
 .tiles{list-style:none;display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:12px 0}
-.tiles li{flex:1 1 260px;background:var(--pre);border:1px solid var(--line);
+.tiles li{flex:1 1 250px;background:var(--pre);border:1px solid var(--line);
 border-radius:10px;padding:10px 14px;margin:0;font-size:14px}
 .badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;
 border-radius:5px;padding:2px 8px;margin-right:6px;color:#fff}
 .badge.p1{background:var(--p1)} .badge.p2{background:var(--p2)} .badge.p3{background:var(--p3)}
-.advice li{background:var(--pre);border:1px solid var(--line);border-radius:10px;
-padding:10px 14px;margin:8px 0;list-style:none}
-.advice{padding-left:0}
+.problem{font-size:15px;margin:10px 0 16px}
+.affected{list-style:none;padding:0;margin:8px 0 16px;display:flex;flex-wrap:wrap;gap:6px}
+.affected li{background:var(--pre);border:1px solid var(--line);border-radius:6px;
+padding:5px 10px;margin:0;font:12.5px ui-monospace,Consolas,monospace}
+.where{background:var(--wherebg);border:1px solid var(--whereln);border-radius:10px;
+padding:12px 16px;margin:6px 0}
+.where h4{margin:0 0 6px;font-size:13px;color:var(--accent)}
+.seclabel{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--muted);
+text-transform:uppercase;margin:16px 0 4px}
+.pager{display:flex;justify-content:space-between;margin-top:18px;gap:8px}
+.pager button{background:var(--card);border:1px solid var(--line);border-radius:8px;
+padding:8px 14px;color:var(--fg);cursor:pointer;font-size:13px}
+.pager button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.pager button:disabled{opacity:.4;cursor:default}
 em{color:var(--muted)}
 .skipnote{color:var(--muted);font-style:italic}
-footer{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin:18px auto 0;max-width:1180px}
+@media(max-width:760px){
+.layout{flex-direction:column}
+.sidebar{position:static;flex:auto;max-height:none;width:100%}
+}
 """
 
 def _html_inline(s):
@@ -195,34 +284,25 @@ def _html_inline(s):
     s = re.sub(r"\[P([123])\]", lambda m: '<span class="badge p%s">P%s</span>' % (m.group(1), m.group(1)), s)
     return s
 
-def md_to_html(md, title="Home Assistant memory audit"):
-    """Convert the report's markdown subset to a styled standalone HTML page."""
-    lines = md.splitlines()
-    body = []
+def _nav_label(title):
+    """Shorten a long section title for the sidebar."""
+    t = re.sub(r"\s*\(.*", "", title)          # drop parenthetical
+    return t if len(t) <= 40 else t[:38] + "..."
+
+def _blocks_to_html(lines, cur_h2=""):
+    """Render a list of markdown lines (one section's body) into HTML string."""
+    out = []
     i = 0
-    section_open = False
-    cur_h2 = ""
-
-    def close_section():
-        nonlocal section_open
-        if section_open:
-            body.append("</div>")
-            section_open = False
-
     while i < len(lines):
         ln = lines[i]
-
-        if ln.startswith("```"):                                   # pre block
-            block = []
-            i += 1
+        if ln.startswith("```"):
+            block = []; i += 1
             while i < len(lines) and not lines[i].startswith("```"):
                 block.append(lines[i]); i += 1
             i += 1
             esc = "\n".join(b.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") for b in block)
-            body.append("<pre>%s</pre>" % esc)
-            continue
-
-        if ln.startswith("|"):                                     # table block
+            out.append("<pre>%s</pre>" % esc); continue
+        if ln.startswith("|"):
             buf = []
             while i < len(lines) and lines[i].startswith("|"):
                 buf.append(lines[i]); i += 1
@@ -235,66 +315,116 @@ def md_to_html(md, title="Home Assistant memory audit"):
             for r in data:
                 t.append("<tr>" + "".join("<td>%s</td>" % _html_inline(c) for c in r) + "</tr>")
             t.append("</tbody></table></div>")
-            body.append("".join(t))
-            continue
-
-        if ln.startswith("# ") and not ln.startswith("## "):       # h1 -> page header
-            body.append("<h1>%s</h1>" % _html_inline(ln[2:]))
-            i += 1
-            continue
-
-        if ln.startswith("## "):                                   # h2 -> new card
-            close_section()
-            cur_h2 = ln[3:]
-            body.append('<div class="card">')
-            section_open = True
-            body.append("<h2>%s</h2>" % _html_inline(cur_h2))
-            i += 1
-            continue
-
-        if re.match(r"^- ", ln):                                   # ul
+            out.append("".join(t)); continue
+        if re.match(r"^- ", ln):
             items = []
             while i < len(lines) and re.match(r"^- ", lines[i]):
                 items.append(lines[i][2:]); i += 1
             cls = ' class="tiles"' if "Executive summary" in cur_h2 else ""
-            body.append("<ul%s>%s</ul>" % (cls, "".join("<li>%s</li>" % _html_inline(x) for x in items)))
+            out.append("<ul%s>%s</ul>" % (cls, "".join("<li>%s</li>" % _html_inline(x) for x in items)))
             continue
-
-        if re.match(r"^\d+\. ", ln):                               # ol (advice cards)
-            items = []
-            while i < len(lines):
-                m = re.match(r"^\d+\. (.*)", lines[i])
-                if m:
-                    items.append([m.group(1)]); i += 1
-                elif lines[i].startswith("   ") and items:
-                    items[-1].append(lines[i].strip()); i += 1
-                else:
-                    break
-            cls = ' class="advice"' if "Advice" in cur_h2 else ""
-            body.append("<ol%s>%s</ol>" % (cls, "".join(
-                "<li>%s</li>" % "<br>".join(_html_inline(p) for p in it) for it in items)))
-            continue
-
-        if ln.startswith("Generated: "):
-            body.append('<div class="meta">%s</div>' % _html_inline(ln))
-            i += 1
-            continue
-
-        if re.match(r"^_.*_$", ln.strip()):                        # skipped notes
-            body.append('<p class="skipnote">%s</p>' % _html_inline(ln.strip().strip("_")))
-            i += 1
-            continue
-
+        if re.match(r"^_.*_$", ln.strip()):
+            out.append('<p class="skipnote">%s</p>' % _html_inline(ln.strip().strip("_")))
+            i += 1; continue
         if ln.strip():
-            body.append("<p>%s</p>" % _html_inline(ln))
+            out.append("<p>%s</p>" % _html_inline(ln))
         i += 1
+    return "\n".join(out)
 
-    close_section()
+def _advice_page_html(a):
+    """One advice item -> a full detail page (problem, affected, where-to-fix)."""
+    h = ['<h2><span class="badge p%d">P%d</span>%s</h2>' % (a["prio"], a["prio"], _html_inline(a["title"]))]
+    h.append('<div class="seclabel">The problem</div>')
+    h.append('<p class="problem">%s</p>' % _html_inline(a["detail"]))
+    if a["items"]:
+        h.append('<div class="seclabel">Affected (%d)</div>' % len(a["items"]))
+        h.append('<ul class="affected">%s</ul>' %
+                 "".join("<li>%s</li>" % _html_inline(str(x)) for x in a["items"]))
+    h.append('<div class="where"><h4>&#128205; Where to find &amp; fix it in Home Assistant</h4>'
+             '<div>%s</div></div>' % _html_inline(a["where"]))
+    if a.get("fix"):
+        h.append('<div class="seclabel">Suggested fix</div><p>%s</p>' % _html_inline(a["fix"]))
+    return "\n".join(h)
+
+def md_to_html(md, title="Home Assistant memory audit", advice=None, playbook=None):
+    """Render the report body + structured advice into a paged, self-contained HTML app."""
+    lines = md.splitlines()
+    header = []          # h1 + meta (fixed at top)
+    pages = []           # [{id,label,group,html}]
+    cur_lines = None
+    cur_title = None
+
+    def flush():
+        if cur_title is not None:
+            pages.append({"id": "pg%d" % len(pages), "label": _nav_label(cur_title),
+                          "group": "Report", "title": cur_title,
+                          "html": _blocks_to_html(cur_lines, cur_title)})
+
+    for ln in lines:
+        if ln.startswith("# ") and not ln.startswith("## "):
+            header.append("<h1>%s</h1>" % _html_inline(ln[2:]))
+        elif ln.startswith("Generated: "):
+            header.append('<div class="meta">%s</div>' % _html_inline(ln))
+        elif ln.startswith("## "):
+            flush()
+            cur_title = ln[3:]
+            cur_lines = []
+        elif cur_lines is not None:
+            cur_lines.append(ln)
+    flush()
+
+    # advice detail pages
+    for idx, a in enumerate(advice or []):
+        pages.append({"id": "adv%d" % idx, "label": a["title"], "group": "Fix it",
+                      "prio": a["prio"], "title": a["title"], "html": _advice_page_html(a)})
+    if playbook:
+        pages.append({"id": "playbook", "label": "Playbook & next steps", "group": "Fix it",
+                      "title": "Playbook & next steps", "html": "<p>%s</p>" % _html_inline(playbook)})
+
+    # sidebar nav (grouped, in page order)
+    nav = []
+    last_group = None
+    for idx, p in enumerate(pages):
+        if p["group"] != last_group:
+            nav.append('<div class="navgroup">%s</div>' % p["group"])
+            last_group = p["group"]
+        badge = '<span class="badge p%d">P%d</span>' % (p["prio"], p["prio"]) if p.get("prio") else ""
+        nav.append('<button class="navlink" data-pg="%s"%s>%s%s</button>' %
+                   (p["id"], ' data-first="1"' if idx == 0 else "",
+                    _html_inline(p["label"]), badge))
+
+    # page sections with prev/next pagers
+    sections = []
+    for idx, p in enumerate(pages):
+        prev_id = pages[idx - 1]["id"] if idx > 0 else ""
+        next_id = pages[idx + 1]["id"] if idx < len(pages) - 1 else ""
+        pager = ('<div class="pager">'
+                 '<button class="pgprev" data-go="%s"%s>&#8592; Prev</button>'
+                 '<button class="pgnext" data-go="%s"%s>Next &#8594;</button></div>'
+                 % (prev_id, "" if prev_id else " disabled",
+                    next_id, "" if next_id else " disabled"))
+        sections.append('<section class="page%s" id="%s"><div class="card">%s%s</div></section>'
+                        % (" active" if idx == 0 else "", p["id"], p["html"], pager))
+
+    js = """
+(function(){var b=document.body;b.classList.add('js');
+function show(id){var pgs=document.querySelectorAll('.page');for(var i=0;i<pgs.length;i++)pgs[i].classList.remove('active');
+var el=document.getElementById(id);if(!el){el=pgs[0];id=el.id;}el.classList.add('active');
+var lk=document.querySelectorAll('.navlink');for(var j=0;j<lk.length;j++)lk[j].classList.toggle('active',lk[j].getAttribute('data-pg')===id);
+if(history.replaceState)history.replaceState(null,'','#'+id);window.scrollTo(0,0);}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-pg],[data-go]');if(!t)return;
+var id=t.getAttribute('data-pg')||t.getAttribute('data-go');if(id){e.preventDefault();show(id);}});
+var h=location.hash.replace('#','');show(document.getElementById(h)?h:document.querySelector('.page').id);})();
+"""
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<title>%s</title><style>%s</style></head><body><div class='wrap'>%s"
-            "<footer>generated by ha_memory_audit.py</footer></div></body></html>"
-            % (title, HTML_CSS, "\n".join(body)))
+            "<title>%s</title><style>%s</style></head><body>"
+            "<div class='rhead'>%s</div>"
+            "<div class='layout'><aside class='sidebar'><nav>%s</nav></aside>"
+            "<main>%s</main></div>"
+            "<footer>generated by ha_memory_audit.py &middot; click items in the sidebar to navigate</footer>"
+            "<script>%s</script></body></html>"
+            % (title, HTML_CSS, "\n".join(header), "\n".join(nav), "\n".join(sections), js))
 
 
 # --------------------------------------------------------------------------
@@ -707,8 +837,10 @@ class Audit:
         warn("SKIP %s: %s" % (test, reason))
         self.line("_SKIPPED: %s_" % reason)
 
-    def add_advice(self, prio, title, detail):
-        self.advice.append((prio, title, detail))
+    def add_advice(self, prio, title, detail, where=None, items=None, fix=None):
+        self.advice.append({"prio": prio, "title": title, "detail": detail,
+                            "where": where or ha_location(title + " " + detail),
+                            "items": items or [], "fix": fix})
 
     # ---- capability verification
     def connect(self):
@@ -828,15 +960,16 @@ class Audit:
                 for r in sorted(crashy, key=lambda x: -x["restarts"]):
                     self.line("- **%s**: %d restarts" % (r["friendly"] or r["name"], r["restarts"]))
                 self.add_advice(2, "%d container(s) restart frequently" % len(crashy),
-                                "High RestartCount means a crash loop: %s. Check each add-on's log." %
-                                ", ".join((r["friendly"] or r["name"]) for r in crashy[:6]))
+                                "A high RestartCount means the add-on is crash-looping. Check each one's log.",
+                                items=["%s - %d restarts" % (r["friendly"] or r["name"], r["restarts"])
+                                       for r in sorted(crashy, key=lambda x: -x["restarts"])])
             if exited:
                 self.line("\nStopped containers (0 RAM, consider pruning): " +
                           ", ".join((c.get("Names") or ["?"])[0].lstrip("/") for c in exited))
                 self.findings["exited"] = [(c.get("Names") or ["?"])[0].lstrip("/") for c in exited]
                 self.add_advice(3, "%d stopped containers left behind" % len(exited),
-                                "Prune leftover/one-off containers to reclaim disk and reduce clutter: "
-                                "docker container prune (or remove them in Portainer).")
+                                "Prune leftover/one-off containers to reclaim disk and reduce clutter.",
+                                items=[(c.get("Names") or ["?"])[0].lstrip("/") for c in exited])
             if total_ram and tot > 0.75 * total_ram:
                 self.add_advice(1, "Host is overcommitted",
                                 "Running containers use %s of %s total RAM. Add RAM, or move heavy add-ons "
@@ -1028,8 +1161,10 @@ class Audit:
                             self.line("- `%s` (%s) - **%s**%s" % (dom, title or "-", state,
                                       (" - %s" % reason) if reason else ""))
                         self.add_advice(2, "%d integration(s) stuck in error/retry state" % len(errs),
-                                        "Failed setups retry forever and hold memory: %s. Fix or remove them in "
-                                        "Settings > Devices & Services." % ", ".join("`%s`" % e[0] for e in errs[:8]))
+                                        "Failed setups retry forever and hold memory. Reload or remove each one.",
+                                        items=["%s (%s) - %s%s" % (dom, title or "-", state,
+                                               (": %s" % reason) if reason else "")
+                                               for dom, title, state, reason in errs[:15]])
                 if reg.get("disabled_total", 0) > 50:
                     self.add_advice(3, "%d disabled entities still registered" % reg["disabled_total"],
                                     "Disabled entities keep registry weight. Cleaning up removed devices trims it.")
@@ -1087,8 +1222,9 @@ class Audit:
             junk = [x["name"] for x in cc if re.search(r"sample|test|proof|demo|tmp", x["name"])]
             if junk:
                 self.add_advice(2, "Dev/leftover custom components detected",
-                                "These look like experiments: %s. Custom components are the #1 leak "
-                                "suspects - delete unused ones from /config/custom_components and restart." % ", ".join(junk))
+                                "These folder names look like experiments left behind. Custom components are the "
+                                "#1 leak suspects - delete unused ones and restart.",
+                                items=["/config/custom_components/%s" % j for j in junk])
             if len(cc) > 15:
                 self.add_advice(2, "%d custom components installed" % len(cc),
                                 "Each adds RAM + leak risk (they skip HA's review process). Audit the list above.")
@@ -1115,7 +1251,8 @@ class Audit:
                 self.add_advice(1, "%d automation(s) fire every second" % len(fast),
                                 "time_pattern /1 creates ~86,400 trigger evaluations/day each, plus event and "
                                 "recorder churn. Rework: trigger on the input_boolean turning on, then loop "
-                                "with a `repeat` + `delay` while it is on.")
+                                "with a `repeat` + `delay` while it is on.",
+                                items=["%s  (every %s s)" % (al, pat.lstrip("/")) for al, pat in fast])
             rec = data.get("recorder", {})
             self.findings["recorder_cfg"] = rec
             if rec.get("purge_keep_days", 10) > 10:
@@ -1179,12 +1316,13 @@ class Audit:
             for g, c in data.get("churn_groups", [])[:10]:
                 self.line("- %s: %s rows" % (g, "{:,}".format(c)))
             top = data.get("top_entities", [])
-            noisy = [e for e, c in top if c > 100000]
+            noisy = [(e, c) for e, c in top if c > 100000]
             if noisy:
                 self.add_advice(1, "Extremely noisy sensors flooding the recorder",
-                                "Entities with >100k rows: %s. Either raise their scan interval or exclude "
-                                "them in recorder.yaml (recorder: exclude: entity_globs:). system_monitor and "
-                                "UniFi counters rarely need history." % ", ".join("`%s`" % e for e in noisy[:8]))
+                                "These entities each wrote >100k rows in the retention window. Raise their scan "
+                                "interval or exclude them in recorder.yaml (recorder: exclude: entity_globs:). "
+                                "system_monitor and UniFi counters rarely need history.",
+                                items=["%s  (%s rows)" % (e, "{:,}".format(c)) for e, c in noisy[:12]])
             if (data.get("db_size_mb") or 0) > 1000:
                 self.add_advice(2, "Recorder DB is %.1f GB" % (data["db_size_mb"] / 1024),
                                 "After adding excludes, run service recorder.purge with repack: true to reclaim space.")
@@ -1442,30 +1580,40 @@ class Audit:
             hdr.append("")
             hdr.append("Skipped tests: " + "; ".join("%s (%s)" % st for st in self.skipped))
 
-        adv = ["\n## Advice (prioritized)\n"]
-        if not self.advice:
-            adv.append("No red flags detected.")
-        for i, (prio, title, detail) in enumerate(sorted(self.advice, key=lambda a: a[0]), 1):
-            adv.append("%d. **[P%d] %s**  " % (i, prio, title))
-            adv.append("   %s" % detail)
-        adv.append("")
-        adv.append("General playbook: 1) kill churn (noisy sensors, per-second automations), "
-                   "2) shrink recorder (excludes, purge_keep_days 7-10, purge+repack), "
-                   "3) remove unused custom components/integrations, 4) re-measure with --live, "
-                   "5) if still leaking, binary-search integrations by disabling halves.")
+        advice = sorted(self.advice, key=lambda a: a["prio"])
+        PLAYBOOK = ("General playbook: 1) kill churn (noisy sensors, per-second automations), "
+                    "2) shrink recorder (excludes, purge_keep_days 7-10, purge+repack), "
+                    "3) remove unused custom components/integrations, 4) re-measure with --live, "
+                    "5) if still leaking, binary-search integrations by disabling halves.")
 
-        text = "\n".join(hdr) + "\n" + "\n".join(self.report) + "\n" + "\n".join(adv) + "\n"
+        # ---- linear advice markdown (used by the .md report) ----
+        adv = ["\n## Advice (prioritized)\n"]
+        if not advice:
+            adv.append("No red flags detected.")
+        for i, a in enumerate(advice, 1):
+            adv.append("### %d. [P%d] %s\n" % (i, a["prio"], a["title"]))
+            adv.append("%s\n" % a["detail"])
+            if a["items"]:
+                adv.append("**Affected:**")
+                for it in a["items"]:
+                    adv.append("- `%s`" % it)
+                adv.append("")
+            adv.append("**Where to find it in Home Assistant:** %s\n" % a["where"])
+        adv.append("\n" + PLAYBOOK)
+
+        body_md = "\n".join(hdr) + "\n" + "\n".join(self.report) + "\n"
+        text_md = body_md + "\n".join(adv) + "\n"
         base = re.sub(r"\.(html?|md)$", "", out_path, flags=re.I)
         written = []
         if fmt in ("html", "both"):
             p = base + ".html"
             with open(p, "w", encoding="utf-8") as f:
-                f.write(md_to_html(text))
+                f.write(md_to_html(body_md, advice=advice, playbook=PLAYBOOK))
             written.append(p)
         if fmt in ("md", "both"):
             p = base + ".md"
             with open(p, "w", encoding="utf-8") as f:
-                f.write(text)
+                f.write(text_md)
             written.append(p)
         for p in written:
             log("report written: %s" % p)
@@ -1475,9 +1623,9 @@ class Audit:
         print("=" * 60)
         for b in bullets:
             print(re.sub(r"\*\*", "", b))
-        print("Advice items: %d (see report)" % len(self.advice))
-        for prio, title, _ in sorted(self.advice, key=lambda a: a[0])[:6]:
-            print("  [P%d] %s" % (prio, title))
+        print("Advice items: %d (see report)" % len(advice))
+        for a in advice[:6]:
+            print("  [P%d] %s" % (a["prio"], a["title"]))
 
 
 # --------------------------------------------------------------------------
