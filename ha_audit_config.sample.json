@@ -1,0 +1,8 @@
+{
+  "portainer_url": "http://YOUR_HA_IP:9000",
+  "portainer_token": "ptr_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX=",
+  "ha_url": "http://YOUR_HA_IP:8123",
+  "ha_token": "PASTE_A_LONG_LIVED_ACCESS_TOKEN_HERE",
+  "ha_container": "homeassistant",
+  "endpoint_id": 1
+}

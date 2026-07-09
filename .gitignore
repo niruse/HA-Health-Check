@@ -1,0 +1,37 @@
+# --- secrets: never commit real credentials ---
+ha_audit_config.json
+*.local.json
+*config.json
+!ha_audit_config.sample.json
+
+# --- generated reports (contain your infra details: IPs, entity/container names) ---
+ha_memory_report*
+*.report.html
+*.report.md
+report.html
+report.md
+*.html
+*.md
+!README.md
+
+# --- Home Assistant data that must never leave the box ---
+*.db
+*.db-*
+.storage/
+*.log
+*.log.*
+
+# --- python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# --- editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
