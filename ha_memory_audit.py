@@ -269,8 +269,8 @@ details.adv{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding
 details.adv[open]{border-color:var(--accent)}
 details.adv summary{cursor:pointer;padding:12px 0;list-style:none;font-size:14.5px}
 details.adv summary::-webkit-details-marker{display:none}
-details.adv summary:before{content:"\25B8";margin-right:9px;color:var(--muted)}
-details.adv[open] summary:before{content:"\25BE";color:var(--accent)}
+details.adv summary:before{content:"\\25B8";margin-right:9px;color:var(--muted)}
+details.adv[open] summary:before{content:"\\25BE";color:var(--accent)}
 details.adv[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
 details.adv .badge{vertical-align:1px}
 .ret{color:var(--muted);font-weight:400;font-size:13px}
