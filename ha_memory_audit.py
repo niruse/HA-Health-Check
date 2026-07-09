@@ -264,6 +264,16 @@ padding:5px 12px;color:var(--fg);cursor:pointer;font-size:12.5px}
 .afpager button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
 .afpager button:disabled{opacity:.4;cursor:default}
 .afinfo{color:var(--muted);font-size:12.5px}
+.advlist{margin-top:14px}
+details.adv{border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 16px;background:var(--card)}
+details.adv[open]{border-color:var(--accent)}
+details.adv summary{cursor:pointer;padding:12px 0;list-style:none;font-size:14.5px}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary:before{content:"\25B8";margin-right:9px;color:var(--muted)}
+details.adv[open] summary:before{content:"\25BE";color:var(--accent)}
+details.adv[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details.adv .badge{vertical-align:1px}
+.ret{color:var(--muted);font-weight:400;font-size:13px}
 .where{background:var(--wherebg);border:1px solid var(--whereln);border-radius:10px;
 padding:12px 16px;margin:6px 0}
 .where h4{margin:0 0 6px;font-size:13px;color:var(--accent)}
@@ -337,24 +347,67 @@ def _blocks_to_html(lines, cur_h2=""):
         i += 1
     return "\n".join(out)
 
-def _advice_page_html(a):
-    """One advice item -> a full detail page (problem, affected, where-to-fix)."""
-    h = ['<h2><span class="badge p%d">P%d</span>%s</h2>' % (a["prio"], a["prio"], _html_inline(a["title"]))]
-    h.append('<div class="seclabel">The problem</div>')
-    h.append('<p class="problem">%s</p>' % _html_inline(a["detail"]))
-    if a["items"]:
+# short label describing what an advice item's "Affected" list returns
+RETURNS_LABELS = [
+    (r"automation", "automation names"),
+    (r"noisy sensor|flooding", "entities + row counts"),
+    (r"restarts?|crash cycle", "restart timestamps"),
+    (r"error/retry|stuck|not loaded", "integration(s) + reason"),
+    (r"attribute", "entities + size"),
+    (r"custom components installed", "components + version + size"),
+    (r"leftover|dev", "component folders"),
+    (r"large install|components", "loaded components"),
+    (r"recorder db|reclaim", "tables + size + %"),
+    (r"stopped container|prune", "container names"),
+    (r"restart frequently|high restart", "containers + counts"),
+    (r"disabled entities", "entities"),
+    (r"unavailable|unknown", "entities"),
+]
+
+def returns_label(title):
+    t = title.lower()
+    for pat, lab in RETURNS_LABELS:
+        if re.search(pat, t):
+            return lab
+    return "items"
+
+def _returns_text(a):
+    n = len(a["items"])
+    return ("%d %s" % (n, returns_label(a["title"]))) if n else "guidance only"
+
+def _advice_index_page_html(advice, playbook):
+    """A single 'Advice' page: overview table + one expandable panel per item."""
+    h = ['<h2>Advice (prioritized)</h2>',
+         '<p class="skipnote">%d findings. Each row expands to its full list of affected items and where '
+         'to fix it in Home Assistant.</p>' % len(advice)]
+    # at-a-glance overview table
+    h.append('<div class="tblwrap"><table><thead><tr><th>#</th><th>Priority</th><th>Issue</th>'
+             '<th>Returns</th></tr></thead><tbody>')
+    for i, a in enumerate(advice, 1):
+        h.append('<tr><td>%d</td><td><span class="badge p%d">P%d</span></td><td>%s</td><td>%s</td></tr>'
+                 % (i, a["prio"], a["prio"], _html_inline(a["title"]), _html_inline(_returns_text(a))))
+    h.append('</tbody></table></div>')
+    # expandable detail panels (native <details>, works without JS)
+    h.append('<div class="advlist">')
+    per = 24
+    for i, a in enumerate(advice, 1):
         n = len(a["items"])
-        per = 24
-        h.append('<div class="seclabel">Affected (%d)</div>' % n)
-        lis = "".join("<li>%s</li>" % _html_inline(str(x)) for x in a["items"])
-        if n > per:
-            h.append('<ul class="affected paged" data-per="%d">%s</ul>' % (per, lis))
-        else:
-            h.append('<ul class="affected">%s</ul>' % lis)
-    h.append('<div class="where"><h4>&#128205; Where to find &amp; fix it in Home Assistant</h4>'
-             '<div>%s</div></div>' % _html_inline(a["where"]))
-    if a.get("fix"):
-        h.append('<div class="seclabel">Suggested fix</div><p>%s</p>' % _html_inline(a["fix"]))
+        p = ['<details class="adv"><summary><span class="badge p%d">P%d</span> %d. %s '
+             '<span class="ret">&mdash; %s</span></summary>'
+             % (a["prio"], a["prio"], i, _html_inline(a["title"]), _html_inline(_returns_text(a)))]
+        p.append('<div class="seclabel">The problem</div><p class="problem">%s</p>' % _html_inline(a["detail"]))
+        if a["items"]:
+            p.append('<div class="seclabel">Affected (%d)</div>' % n)
+            lis = "".join("<li>%s</li>" % _html_inline(str(x)) for x in a["items"])
+            cls = "affected paged" if n > per else "affected"
+            p.append('<ul class="%s" data-per="%d">%s</ul>' % (cls, per, lis))
+        p.append('<div class="where"><h4>&#128205; Where to find &amp; fix it in Home Assistant</h4>'
+                 '<div>%s</div></div>' % _html_inline(a["where"]))
+        p.append('</details>')
+        h.append("".join(p))
+    h.append('</div>')
+    if playbook:
+        h.append('<div class="seclabel">Playbook &amp; next steps</div><p>%s</p>' % _html_inline(playbook))
     return "\n".join(h)
 
 def md_to_html(md, title="Home Assistant memory audit", advice=None, playbook=None):
@@ -384,13 +437,11 @@ def md_to_html(md, title="Home Assistant memory audit", advice=None, playbook=No
             cur_lines.append(ln)
     flush()
 
-    # advice detail pages
-    for idx, a in enumerate(advice or []):
-        pages.append({"id": "adv%d" % idx, "label": a["title"], "group": "Fix it",
-                      "prio": a["prio"], "title": a["title"], "html": _advice_page_html(a)})
-    if playbook:
-        pages.append({"id": "playbook", "label": "Playbook & next steps", "group": "Fix it",
-                      "title": "Playbook & next steps", "html": "<p>%s</p>" % _html_inline(playbook)})
+    # single advice page (overview table + expandable per-item panels)
+    if advice:
+        pages.append({"id": "advice", "label": "Advice (prioritized)", "group": "Fix it",
+                      "title": "Advice (prioritized)",
+                      "html": _advice_index_page_html(advice, playbook)})
 
     # sidebar nav (grouped, in page order)
     nav = []
