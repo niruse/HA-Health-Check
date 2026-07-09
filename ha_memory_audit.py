@@ -258,6 +258,12 @@ border-radius:5px;padding:2px 8px;margin-right:6px;color:#fff}
 .affected{list-style:none;padding:0;margin:8px 0 16px;display:flex;flex-wrap:wrap;gap:6px}
 .affected li{background:var(--pre);border:1px solid var(--line);border-radius:6px;
 padding:5px 10px;margin:0;font:12.5px ui-monospace,Consolas,monospace}
+.afpager{display:flex;align-items:center;gap:12px;margin:2px 0 16px}
+.afpager button{background:var(--card);border:1px solid var(--line);border-radius:7px;
+padding:5px 12px;color:var(--fg);cursor:pointer;font-size:12.5px}
+.afpager button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.afpager button:disabled{opacity:.4;cursor:default}
+.afinfo{color:var(--muted);font-size:12.5px}
 .where{background:var(--wherebg);border:1px solid var(--whereln);border-radius:10px;
 padding:12px 16px;margin:6px 0}
 .where h4{margin:0 0 6px;font-size:13px;color:var(--accent)}
@@ -337,9 +343,14 @@ def _advice_page_html(a):
     h.append('<div class="seclabel">The problem</div>')
     h.append('<p class="problem">%s</p>' % _html_inline(a["detail"]))
     if a["items"]:
-        h.append('<div class="seclabel">Affected (%d)</div>' % len(a["items"]))
-        h.append('<ul class="affected">%s</ul>' %
-                 "".join("<li>%s</li>" % _html_inline(str(x)) for x in a["items"]))
+        n = len(a["items"])
+        per = 24
+        h.append('<div class="seclabel">Affected (%d)</div>' % n)
+        lis = "".join("<li>%s</li>" % _html_inline(str(x)) for x in a["items"])
+        if n > per:
+            h.append('<ul class="affected paged" data-per="%d">%s</ul>' % (per, lis))
+        else:
+            h.append('<ul class="affected">%s</ul>' % lis)
     h.append('<div class="where"><h4>&#128205; Where to find &amp; fix it in Home Assistant</h4>'
              '<div>%s</div></div>' % _html_inline(a["where"]))
     if a.get("fix"):
@@ -414,7 +425,23 @@ var lk=document.querySelectorAll('.navlink');for(var j=0;j<lk.length;j++)lk[j].c
 if(history.replaceState)history.replaceState(null,'','#'+id);window.scrollTo(0,0);}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-pg],[data-go]');if(!t)return;
 var id=t.getAttribute('data-pg')||t.getAttribute('data-go');if(id){e.preventDefault();show(id);}});
-var h=location.hash.replace('#','');show(document.getElementById(h)?h:document.querySelector('.page').id);})();
+var h=location.hash.replace('#','');show(document.getElementById(h)?h:document.querySelector('.page').id);
+// paginate long "Affected" lists in place
+document.querySelectorAll('ul.affected.paged').forEach(function(ul){
+var per=+ul.getAttribute('data-per')||24,items=[].slice.call(ul.children),tot=items.length;
+if(tot<=per)return;var pg=0,np=Math.ceil(tot/per);
+var bar=document.createElement('div');bar.className='afpager';
+var prev=document.createElement('button');prev.textContent='← Prev';
+var next=document.createElement('button');next.textContent='Next →';
+var info=document.createElement('span');info.className='afinfo';
+bar.appendChild(prev);bar.appendChild(info);bar.appendChild(next);
+ul.parentNode.insertBefore(bar,ul.nextSibling);
+function draw(){for(var k=0;k<tot;k++)items[k].style.display=(k>=pg*per&&k<(pg+1)*per)?'':'none';
+info.textContent=(pg*per+1)+'-'+Math.min((pg+1)*per,tot)+' of '+tot;
+prev.disabled=pg===0;next.disabled=pg===np-1;}
+prev.addEventListener('click',function(){if(pg>0){pg--;draw();}});
+next.addEventListener('click',function(){if(pg<np-1){pg++;draw();}});
+draw();});})();
 """
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -731,16 +758,21 @@ try:
     disabled = collections.Counter()
     hidden = collections.Counter()
     ent_platform = {}
+    disabled_ids = []
     for e in ents:
         p = e.get("platform") or "?"
         per_platform[p] += 1
         ent_platform[e["entity_id"]] = p
-        if e.get("disabled_by"): disabled[p] += 1
+        if e.get("disabled_by"):
+            disabled[p] += 1
+            if len(disabled_ids) < 750:
+                disabled_ids.append("%s  [%s, off: %s]" % (e["entity_id"], p, e.get("disabled_by")))
         if e.get("hidden_by"): hidden[p] += 1
     out["registered_entities"] = len(ents)
     out["per_platform"] = per_platform.most_common(60)
     out["disabled_total"] = sum(disabled.values())
     out["disabled_by_platform"] = disabled.most_common(15)
+    out["disabled_entities"] = disabled_ids
     out["ent_platform"] = ent_platform
     # config entries: integration setups + their state (loaded / setup_error / ...)
     try:
@@ -1094,6 +1126,7 @@ class Audit:
             size_by_entity = {}
             big = []
             unavail = 0
+            unavail_ids = []
             for e in states:
                 dom = e["entity_id"].split(".")[0]
                 s = len(json.dumps(e))
@@ -1103,6 +1136,8 @@ class Audit:
                 big.append((s, e["entity_id"]))
                 if e.get("state") in ("unavailable", "unknown", "none"):
                     unavail += 1
+                    if len(unavail_ids) < 750:
+                        unavail_ids.append("%s  [%s]" % (e["entity_id"], e.get("state")))
             self.findings["entities"] = len(states)
             self.line("HA **%s** | loaded components: **%d** | live entities: **%d** | unavailable/unknown: **%d**" %
                       (self.findings.get("ha_version"), len(comps), len(states), unavail))
@@ -1167,7 +1202,8 @@ class Audit:
                                                for dom, title, state, reason in errs[:15]])
                 if reg.get("disabled_total", 0) > 50:
                     self.add_advice(3, "%d disabled entities still registered" % reg["disabled_total"],
-                                    "Disabled entities keep registry weight. Cleaning up removed devices trims it.")
+                                    "Disabled entities keep registry weight. Cleaning up removed devices trims it.",
+                                    items=reg.get("disabled_entities", []))
                 if reg.get("restore_state_kb"):
                     self.findings["restore_state_kb"] = reg["restore_state_kb"]
 
@@ -1181,20 +1217,23 @@ class Audit:
             self.line("\nBiggest single entities (large attributes bloat every state write + recorder row):")
             for s, eid in sorted(big, reverse=True)[:10]:
                 self.line("- %.1f KB `%s`" % (s / 1024, eid))
-            biggest = sorted(big, reverse=True)[:3]
+            biggest = sorted(big, reverse=True)
             if biggest and biggest[0][0] > 6000:
                 self.add_advice(2, "Some entities carry very large attributes",
-                                "e.g. %s. Big attribute blobs are re-serialised on every update and stored in "
-                                "every recorder row. Exclude their history or shrink the attributes." %
-                                ", ".join("`%s` (%.1f KB)" % (e, s / 1024) for s, e in biggest))
+                                "Big attribute blobs are re-serialised on every update and stored in every "
+                                "recorder row. Exclude their history or shrink the attributes.",
+                                items=["%s  (%.1f KB)" % (e, s / 1024) for s, e in biggest if s > 1024][:100])
             if unavail > 100:
+                cap = "" if unavail <= len(unavail_ids) else " (showing the first %d)" % len(unavail_ids)
                 self.add_advice(3, "%d entities are unavailable/unknown" % unavail,
                                 "Dead entities from removed devices/integrations still load and get polled. "
-                                "Remove stale devices to cut baseline RAM.")
+                                "Remove stale devices to cut baseline RAM.%s" % cap,
+                                items=unavail_ids)
             if len(comps) > 350:
                 self.add_advice(2, "Very large install (%d components)" % len(comps),
                                 "Every loaded integration adds baseline RAM. Review Settings > Devices & "
-                                "Services and remove integrations you no longer use.")
+                                "Services and remove integrations you no longer use.",
+                                items=sorted(comps))
         except Exception as ex:
             self.skip("T3", str(ex))
 
@@ -1227,7 +1266,9 @@ class Audit:
                                 items=["/config/custom_components/%s" % j for j in junk])
             if len(cc) > 15:
                 self.add_advice(2, "%d custom components installed" % len(cc),
-                                "Each adds RAM + leak risk (they skip HA's review process). Audit the list above.")
+                                "Each adds RAM + leak risk (they skip HA's review process). Audit the list.",
+                                items=["%s  %s  (%s)" % (x["name"], x.get("version") or "-", fmt_bytes(x.get("size", 0)))
+                                       for x in sorted(cc, key=lambda c: -c.get("size", 0))])
             # slow-loading integrations at startup (heavy = often memory-hungry)
             slow = data.get("slow_setup", [])
             if slow:
@@ -1324,8 +1365,11 @@ class Audit:
                                 "system_monitor and UniFi counters rarely need history.",
                                 items=["%s  (%s rows)" % (e, "{:,}".format(c)) for e, c in noisy[:12]])
             if (data.get("db_size_mb") or 0) > 1000:
+                tb = data.get("table_bytes") or []
+                totb = sum(b for _, b in tb) or 1
                 self.add_advice(2, "Recorder DB is %.1f GB" % (data["db_size_mb"] / 1024),
-                                "After adding excludes, run service recorder.purge with repack: true to reclaim space.")
+                                "After adding excludes, run service recorder.purge with repack: true to reclaim space.",
+                                items=["%s  %s  (%.0f%%)" % (n, fmt_bytes(b), b / totb * 100) for n, b in tb])
             ev = dict(data.get("event_types") or [])
             comp_loaded = ev.get("component_loaded", 0)
             self.findings["event_types"] = ev
@@ -1391,7 +1435,9 @@ class Audit:
                                     "Memory grows until swap is exhausted, then HA dies and the watchdog "
                                     "restarts it. Fix churn + custom components first; use --live/--wait-restart "
                                     "to measure the growth curve, then binary-search the leaking integration by "
-                                    "disabling config entries in halves.")
+                                    "disabling config entries in halves.",
+                                    items=[datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M:%S")
+                                           for t in reversed(starts)])
             mh = data.get("memory_history")
             if mh and mh.get("rows"):
                 rows = mh["rows"]
@@ -1594,9 +1640,12 @@ class Audit:
             adv.append("### %d. [P%d] %s\n" % (i, a["prio"], a["title"]))
             adv.append("%s\n" % a["detail"])
             if a["items"]:
-                adv.append("**Affected:**")
-                for it in a["items"]:
+                adv.append("**Affected (%d):**" % len(a["items"]))
+                for it in a["items"][:40]:
                     adv.append("- `%s`" % it)
+                if len(a["items"]) > 40:
+                    adv.append("- _... and %d more (see the HTML report for the full paginated list)_"
+                               % (len(a["items"]) - 40))
                 adv.append("")
             adv.append("**Where to find it in Home Assistant:** %s\n" % a["where"])
         adv.append("\n" + PLAYBOOK)
