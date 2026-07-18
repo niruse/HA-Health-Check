@@ -1516,9 +1516,18 @@ class Audit:
             if not self.ha.ensure_profiler():
                 return self.skip("T7", "could not enable profiler integration")
             log("profiler: logging object growth for %d min (safe mode - never uses heap dump)..." % minutes)
+            # ENABLE logging, then guarantee we DISABLE it - even on Ctrl-C or error.
+            # Otherwise HA keeps logging object growth every 30s forever (CRITICAL log spam).
             self.ha.call("profiler", "start_log_objects", {"scan_interval": 30})
-            time.sleep(minutes * 60)
-            self.ha.call("profiler", "stop_log_objects")
+            try:
+                time.sleep(minutes * 60)
+            finally:
+                try:
+                    self.ha.call("profiler", "stop_log_objects")
+                    log("profiler: object-growth logging stopped")
+                except Exception as ex2:
+                    warn("profiler: could NOT stop logging (%s). Run 'profiler.stop_log_objects' "
+                         "in Developer Tools > Actions to stop the log spam." % ex2)
             growth = {}
             if self.pt and self.ha_cid:
                 txt = self.pt.logs(self.ha_cid, tail=4000)
