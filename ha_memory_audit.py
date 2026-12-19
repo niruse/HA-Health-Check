@@ -166,6 +166,28 @@ HA_LOCATIONS = [
      "Devices & Services**."),
 ]
 
+# a `seconds: /N` time pattern only earns advice when it fires this often (seconds) or faster
+FAST_AUTOMATION_MAX_S = 5
+
+def fast_automation_advice(found):
+    """(title, detail, items) for the [alias, interval_s] pairs that fire too often, or None if none do."""
+    fast = [(al, secs) for al, secs in found if secs <= FAST_AUTOMATION_MAX_S]
+    if not fast:
+        return None
+    quickest, slowest = min(s for _, s in fast), max(s for _, s in fast)
+    if slowest == 1:
+        title = "%d automation(s) fire every second" % len(fast)
+    else:
+        title = "%d automation(s) fire every %d seconds or faster" % (len(fast), slowest)
+    if quickest == slowest:
+        load = "time_pattern /%d creates ~%s" % (quickest, format(86400 // quickest, ","))
+    else:
+        load = "time_pattern /%d to /%d creates ~%s to ~%s" % (
+            quickest, slowest, format(86400 // slowest, ","), format(86400 // quickest, ","))
+    detail = (load + " trigger evaluations/day each, plus event and recorder churn. Rework: trigger on the "
+              "input_boolean turning on, then loop with a `repeat` + `delay` while it is on.")
+    return title, detail, ["%s  (every %d s)" % (al, secs) for al, secs in fast]
+
 def ha_location(text):
     t = (text or "").lower()
     for pat, loc in HA_LOCATIONS:
@@ -712,7 +734,22 @@ except Exception as ex:
 print(json.dumps(out))
 '''
 
-FILES_PY = r'''
+# Runs inside the HA container as the first part of FILES_PY; kept separate so it can be tested on its own.
+TIME_PATTERN_PY = r'''
+import re
+def scan_time_patterns(txt):
+    # [[alias, interval in seconds], ...] for automation blocks that have a `seconds: /N` time pattern
+    found = []
+    for b in re.split(r"\n- ", txt):
+        # an automation can have several time-pattern triggers: its fastest one counts
+        secs = [int(n) for n in re.findall(r"seconds:\s*['\"]?/(\d+)", b) if int(n) >= 1]
+        if not secs: continue
+        al = re.search(r"alias:\s*['\"]?([^'\"\n]+)", b)
+        found.append([al.group(1).strip() if al else "?", min(secs)])
+    return found
+'''
+
+FILES_PY = TIME_PATTERN_PY + r'''
 import json, os, glob, re
 def dirsize(path):
     t = 0
@@ -758,18 +795,10 @@ try:
         out["slow_setup"] = setup[:15]
     except Exception as ex:
         out["setup_err"] = str(ex)
-    # per-second time_pattern automations
+    # automations on a `seconds: /N` time_pattern
     fast = []
     try:
-        txt = open("/config/automations.yaml", encoding="utf-8", errors="replace").read()
-        for m in re.finditer(r"alias:\s*(.+)", txt):
-            pass
-        blocks = re.split(r"\n- ", txt)
-        for b in blocks:
-            if re.search(r"seconds:\s*['\"]?/([0-9])['\"]?", b):
-                sec = re.search(r"seconds:\s*['\"]?/([0-9])['\"]?", b).group(1)
-                al = re.search(r"alias:\s*['\"]?([^'\"\n]+)", b)
-                fast.append([al.group(1).strip() if al else "?", "/" + sec])
+        fast = scan_time_patterns(open("/config/automations.yaml", encoding="utf-8", errors="replace").read())
     except Exception as ex:
         out["autom_err"] = str(ex)
     out["fast_automations"] = fast
@@ -1337,14 +1366,12 @@ class Audit:
             fast = data.get("fast_automations", [])
             self.findings["fast_automations"] = fast
             if fast:
-                self.line("\nAutomations triggering every second:")
-                for al, pat in fast:
-                    self.line("- `%s` (time_pattern seconds: %s)" % (al, pat))
-                self.add_advice(1, "%d automation(s) fire every second" % len(fast),
-                                "time_pattern /1 creates ~86,400 trigger evaluations/day each, plus event and "
-                                "recorder churn. Rework: trigger on the input_boolean turning on, then loop "
-                                "with a `repeat` + `delay` while it is on.",
-                                items=["%s  (every %s s)" % (al, pat.lstrip("/")) for al, pat in fast])
+                self.line("\nAutomations on a seconds time pattern:")
+                for al, secs in fast:
+                    self.line("- `%s` (time_pattern seconds: /%d)" % (al, secs))
+                adv = fast_automation_advice(fast)
+                if adv:
+                    self.add_advice(1, adv[0], adv[1], items=adv[2])
             rec = data.get("recorder", {})
             self.findings["recorder_cfg"] = rec
             if rec.get("purge_keep_days", 10) > 10:
