@@ -24,18 +24,18 @@ Containers: **18 running**, 4 stopped
 | app / add-on | mem (real) | mem (cache incl.) | mem limit | cpu % | restarts | uptime |
 |---|---:|---:|---:|---:|---:|---:|
 | homeassistant | 1126 MB | 2210 MB | none | 24.0 | 0 | 12h 04m |
-| Frigate NVR <br><small>addon_xxxxxxxx_frigate</small> | 512 MB | 690 MB | none | 18.5 | 0 | 20h 41m |
+| Frigate NVR (`addon_xxxxxxxx_frigate`) | 512 MB | 690 MB | none | 18.5 | 0 | 20h 41m |
 | Whisper | 288 MB | 291 MB | none | 0.2 | 0 | 20h 40m |
-| Node-RED <br><small>addon_a0d7b954_nodered</small> | 190 MB | 220 MB | none | 1.1 | 0 | 20h 40m |
-| Plex Media Server <br><small>addon_a0d7b954_plex</small> | 175 MB | 810 MB | none | 0.3 | 0 | 20h 41m |
+| Node-RED (`addon_a0d7b954_nodered`) | 190 MB | 220 MB | none | 1.1 | 0 | 20h 40m |
+| Plex Media Server (`addon_a0d7b954_plex`) | 175 MB | 810 MB | none | 0.3 | 0 | 20h 41m |
 | hassio_supervisor | 165 MB | 220 MB | none | 0.2 | 0 | 20h 42m |
-| Mosquitto broker <br><small>addon_core_mosquitto</small> | 96 MB | 110 MB | none | 0.3 | 0 | 20h 41m |
+| Mosquitto broker (`addon_core_mosquitto`) | 96 MB | 110 MB | none | 0.3 | 0 | 20h 41m |
 | Piper | 44 MB | 46 MB | none | 2.6 | 0 | 20h 40m |
 | ESPHome | 42 MB | 58 MB | none | 0.0 | 4 | 4h 33m |
-| Zigbee2MQTT <br><small>addon_xxxxxxxx_zigbee2mqtt</small> | 38 MB | 52 MB | none | 0.4 | 0 | 20h 40m |
+| Zigbee2MQTT (`addon_xxxxxxxx_zigbee2mqtt`) | 38 MB | 52 MB | none | 0.4 | 0 | 20h 40m |
 | Portainer | 53 MB | 108 MB | none | 0.0 | 0 | 20h 41m |
 | File editor | 12 MB | 18 MB | none | 0.0 | 0 | 20h 41m |
-| Terminal & SSH <br><small>addon_core_ssh</small> | 6 MB | 7 MB | none | 0.0 | 0 | 19h 24m |
+| Terminal & SSH (`addon_core_ssh`) | 6 MB | 7 MB | none | 0.0 | 0 | 19h 24m |
 | hassio_dns | 19 MB | 35 MB | none | 0.2 | 0 | 20h 42m |
 | hassio_audio | 6 MB | 7 MB | none | 0.1 | 0 | 20h 42m |
 | hassio_observer | 7 MB | 11 MB | none | 0.0 | 0 | 20h 42m |

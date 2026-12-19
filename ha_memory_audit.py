@@ -195,6 +195,12 @@ def ha_location(text):
             return loc
     return "**Settings -> System** and **Settings -> Devices & Services**."
 
+def addon_cell(friendly, name):
+    """Name cell of the container table. Markdown only: the HTML renderer escapes raw tags."""
+    if friendly and friendly.lower() not in name.lower():
+        return "%s (`%s`)" % (friendly, name)
+    return friendly or name
+
 def docker_cpu_pct(st):
     """Compute CPU% from a Docker stats snapshot (stream=false gives 2 reads)."""
     try:
@@ -1044,9 +1050,7 @@ class Audit:
             no_limit_note = False
             for r in rows:
                 tot += max(r["real"], 0)
-                disp = r["friendly"] or r["name"]
-                if r["friendly"] and r["friendly"].lower() not in r["name"].lower():
-                    disp = "%s <br><small>%s</small>" % (r["friendly"], r["name"])
+                disp = addon_cell(r["friendly"], r["name"])
                 # limit == host RAM means "no limit set"
                 lim = "none" if (not r["limit"] or abs(r["limit"] - total_ram) < MB) else fmt_mb(r["limit"])
                 if lim == "none":
