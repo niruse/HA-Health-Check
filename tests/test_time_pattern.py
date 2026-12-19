@@ -30,6 +30,13 @@ class ScanTimePatterns(unittest.TestCase):
         self.assertEqual(scan(txt), [["Every second", 1], ["Quoted five", 5],
                                      ["Every ten", 10], ["Every thirty", 30]])
 
+    def test_fastest_trigger_of_an_automation_counts(self):
+        txt = ("- id: '1'\n  alias: Two triggers\n  trigger:\n"
+               "  - platform: time_pattern\n    seconds: /30\n"
+               "  - platform: time_pattern\n    seconds: /1\n  action: []\n")
+        self.assertEqual(scan(txt), [["Two triggers", 1]])
+        self.assertEqual(scan(automation("Zero", "/0")), [])
+
     def test_no_time_pattern(self):
         self.assertEqual(scan(automation("State only")), [])
         self.assertEqual(scan(""), [])

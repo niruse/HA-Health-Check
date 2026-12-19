@@ -741,10 +741,11 @@ def scan_time_patterns(txt):
     # [[alias, interval in seconds], ...] for automation blocks that have a `seconds: /N` time pattern
     found = []
     for b in re.split(r"\n- ", txt):
-        m = re.search(r"seconds:\s*['\"]?/(\d+)", b)
-        if not m or int(m.group(1)) < 1: continue
+        # an automation can have several time-pattern triggers: its fastest one counts
+        secs = [int(n) for n in re.findall(r"seconds:\s*['\"]?/(\d+)", b) if int(n) >= 1]
+        if not secs: continue
         al = re.search(r"alias:\s*['\"]?([^'\"\n]+)", b)
-        found.append([al.group(1).strip() if al else "?", int(m.group(1))])
+        found.append([al.group(1).strip() if al else "?", min(secs)])
     return found
 '''
 
