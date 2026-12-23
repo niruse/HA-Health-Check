@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "installedAt": "2026-12-23T23:47:42.745Z",
+  "files": {
+    "/home/claude/ha-health-check/.claude/settings.json": {
+      "plugins": [
+        "ruflo-mods@ruflo",
+        "ruflo-swarm@ruflo",
+        "ruflo-console@ruflo",
+        "ruflo-protector@ruflo"
+      ],
+      "marketplace": true,
+      "env": true,
+      "claudeInstalled": []
+    }
+  }
+}
