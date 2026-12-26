@@ -42,6 +42,7 @@ Usage:
 
 import argparse
 import base64
+import getpass
 import json
 import re
 import ssl
@@ -1782,8 +1783,10 @@ def prompt_missing(cfg, non_interactive):
     for key, label in fields:
         if cfg.get(key) or non_interactive or not sys.stdin.isatty():
             continue
+        # tokens are secrets: read them without echo so they do not stay on screen
+        ask = getpass.getpass if key.endswith("_token") else input
         try:
-            v = input("%s: " % label).strip()
+            v = ask("%s: " % label).strip()
         except EOFError:
             v = ""
         if v:
