@@ -123,6 +123,10 @@ python ha_memory_audit.py \
 | `--format {html,md,both}` | Report format (default **html**) |
 | `-o, --output NAME` | Output base name; extension added per format (default `ha_memory_report`) |
 | `--non-interactive` | Never prompt; just skip tests with missing credentials |
+| `--insecure` | Do not verify HTTPS certificates. Only for your own self-signed certificate (for example Portainer on port 9443); same as `"insecure": true` in the config |
+
+For `https://` addresses the certificate is verified by default, so your tokens are sent only to
+the server the address names. Plain `http://` addresses are not affected.
 
 ---
 
