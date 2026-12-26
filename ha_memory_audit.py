@@ -48,6 +48,7 @@ import ssl
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -63,6 +64,17 @@ def log(msg):
 def warn(msg):
     print("[!] %s" % msg, flush=True)
 
+# TLS certificates are verified unless --insecure (or "insecure": true in the config) is given.
+INSECURE_TLS = False
+
+def tls_context():
+    """SSL context for every request: verifying by default, unverified only with --insecure."""
+    ctx = ssl.create_default_context()
+    if INSECURE_TLS:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
 def http_json(url, headers=None, data=None, method=None, timeout=30):
     """GET/POST returning parsed JSON (or raw bytes if not JSON)."""
     req = urllib.request.Request(
@@ -71,11 +83,16 @@ def http_json(url, headers=None, data=None, method=None, timeout=30):
         headers={**(headers or {}), **({"Content-Type": "application/json"} if data is not None else {})},
         method=method or ("POST" if data is not None else "GET"),
     )
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
-        raw = r.read()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=tls_context()) as r:
+            raw = r.read()
+    except (urllib.error.URLError, ssl.SSLError) as ex:
+        if isinstance(getattr(ex, "reason", None), ssl.SSLCertVerificationError) \
+                or isinstance(ex, ssl.SSLCertVerificationError):
+            host = urllib.parse.urlsplit(url).hostname or "the server"
+            raise RuntimeError("the certificate of %s could not be verified; use --insecure "
+                               "only if it is your own self-signed certificate" % host) from None
+        raise
     try:
         return json.loads(raw)
     except Exception:
@@ -1793,7 +1810,7 @@ def prompt_missing(cfg, non_interactive):
 
 def main():
     ap = argparse.ArgumentParser(description="Full HA + apps memory audit (capability-checked tests, history, live monitor, advice)")
-    ap.add_argument("--config", help="JSON config file with keys: portainer_url, portainer_token, ha_url, ha_token, ha_container, endpoint_id")
+    ap.add_argument("--config", help="JSON config file with keys: portainer_url, portainer_token, ha_url, ha_token, ha_container, endpoint_id, insecure")
     ap.add_argument("--portainer-url")
     ap.add_argument("--portainer-token")
     ap.add_argument("--endpoint-id", type=int)
@@ -1804,6 +1821,8 @@ def main():
     ap.add_argument("--wait-restart", action="store_true", help="with --live: wait for HA restart, then monitor from boot")
     ap.add_argument("--profiler", type=int, default=0, metavar="MIN", help="log object growth via HA profiler for N minutes (safe mode)")
     ap.add_argument("--non-interactive", action="store_true", help="never prompt; skip tests with missing credentials")
+    ap.add_argument("--insecure", action="store_true",
+                    help="do not verify HTTPS certificates (only for your own self-signed certificate)")
     ap.add_argument("--format", choices=["html", "md", "both"], default="html",
                     help="report format (default: html - styled, self-contained, end-user friendly)")
     ap.add_argument("-o", "--output", default="ha_memory_report",
@@ -1818,6 +1837,10 @@ def main():
         v = getattr(args, k)
         if v:
             cfg[k] = v
+    global INSECURE_TLS
+    INSECURE_TLS = bool(args.insecure) or cfg.get("insecure") is True
+    if INSECURE_TLS:
+        warn("HTTPS certificates are NOT verified (--insecure)")
     cfg = prompt_missing(cfg, args.non_interactive)
 
     a = Audit(cfg)
