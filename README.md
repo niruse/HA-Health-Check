@@ -84,7 +84,7 @@ cp ha_audit_config.sample.json ha_audit_config.json   # then edit in your URLs +
 ```
 
 You can also skip the file and pass flags, or let it **prompt** you interactively (press Enter
-to skip any credential you don't have).
+to skip any credential you don't have). Tokens typed at the prompt are not shown on screen.
 
 ---
 
